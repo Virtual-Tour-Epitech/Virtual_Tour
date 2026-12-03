@@ -7,10 +7,10 @@ public class EmplacementGuide : MonoBehaviour
 {
     public enum Emplacement
     {
-        Salon,
-        Chambre,
-        Cuisine,
-        Toilette
+        Ritchie,
+        StarWars,
+        Toilette,
+        Hipatie
     }
 
     [System.Serializable]
@@ -24,10 +24,10 @@ public class EmplacementGuide : MonoBehaviour
     List<EmplacementPoint> m_Points = new();
 
     [SerializeField]
-    Emplacement m_FirstEmplacement = Emplacement.Chambre;
+    Emplacement m_FirstEmplacement = Emplacement.StarWars;
 
     [SerializeField]
-    Emplacement m_GoToEmplacement = Emplacement.Salon;
+    Emplacement m_GoToEmplacement = Emplacement.Ritchie;
 
     [SerializeField]
     LineRenderer m_Line;
