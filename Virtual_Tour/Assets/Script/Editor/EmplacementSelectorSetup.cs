@@ -136,7 +136,7 @@ static class EmplacementSelectorSetup
 
             var label = go.GetComponentInChildren<TMP_Text>(true);
             if (label != null)
-                label.text = values[i].ToString();
+                label.text = ObjectNames.NicifyVariableName(values[i].ToString());
 
             var entry = buttons.GetArrayElementAtIndex(i);
             entry.FindPropertyRelative("emplacement").enumValueIndex = i;
