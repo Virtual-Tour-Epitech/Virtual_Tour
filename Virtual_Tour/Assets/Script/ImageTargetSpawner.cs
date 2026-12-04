@@ -31,9 +31,6 @@ public class ImageTargetSpawner : MonoBehaviour
     [SerializeField]
     Vector3 m_LocalOffset = Vector3.zero;
 
-    [SerializeField]
-    ImageTargetLogger m_Logger;
-
     ARTrackedImageManager m_Manager;
     ARAnchorManager m_AnchorManager;
 
@@ -50,9 +47,6 @@ public class ImageTargetSpawner : MonoBehaviour
         m_AnchorManager = GetComponent<ARAnchorManager>();
         if (m_AnchorManager == null)
             m_AnchorManager = FindAnyObjectByType<ARAnchorManager>();
-
-        if (m_Logger == null)
-            m_Logger = FindAnyObjectByType<ImageTargetLogger>();
 
         foreach (var entry in m_Targets)
         {
@@ -78,8 +72,6 @@ public class ImageTargetSpawner : MonoBehaviour
             if (reference != null)
                 reference.gameObject.SetActive(m_ReferencesVisible);
         }
-
-        LogAction(m_ReferencesVisible ? "Reperes affiches" : "Reperes masques");
     }
 
     public void ClearAll()
@@ -98,9 +90,6 @@ public class ImageTargetSpawner : MonoBehaviour
         m_Spawned.Clear();
 
         m_AlreadyPlaced.Clear();
-
-        LogAction("Objets masques");
-        LogNoDetection();
     }
 
     void OnEnable()
@@ -129,21 +118,13 @@ public class ImageTargetSpawner : MonoBehaviour
     {
         var imageName = trackedImage.referenceImage.name;
 
-        Log(imageName, trackedImage.trackingState);
-
         if (m_Persistence == PersistenceMode.PlaceOnce && m_AlreadyPlaced.Contains(imageName))
-        {
-            LogAction("Deja pose, ignore");
             return;
-        }
 
         var target = FindSceneObject(imageName);
 
         if (target == null)
-        {
-            LogAction("Aucun objet associe");
             return;
-        }
 
         target.transform.SetParent(trackedImage.transform, false);
         target.transform.localPosition = m_LocalOffset;
@@ -153,15 +134,11 @@ public class ImageTargetSpawner : MonoBehaviour
 
         m_Spawned[trackedImage.trackableId] = target;
 
-        LogAction($"\"{target.name}\" affiche");
-
         UpdateVisibility(trackedImage);
     }
 
     void UpdateVisibility(ARTrackedImage trackedImage)
     {
-        Log(trackedImage.referenceImage.name, trackedImage.trackingState);
-
         if (!m_Spawned.TryGetValue(trackedImage.trackableId, out var instance) || instance == null)
             return;
 
@@ -171,10 +148,7 @@ public class ImageTargetSpawner : MonoBehaviour
         {
             case PersistenceMode.FollowImage:
                 if (instance.activeSelf != isTracking)
-                {
                     instance.SetActive(isTracking);
-                    LogAction(isTracking ? $"\"{instance.name}\" affiche" : $"\"{instance.name}\" masque");
-                }
                 break;
 
             case PersistenceMode.FollowAlways:
@@ -189,42 +163,25 @@ public class ImageTargetSpawner : MonoBehaviour
 
     void DetachAndAnchor(ARTrackedImage trackedImage, GameObject instance)
     {
-        var imageName = trackedImage.referenceImage.name;
-
         instance.transform.SetParent(null, true);
 
         m_Spawned.Remove(trackedImage.trackableId);
-        m_AlreadyPlaced.Add(imageName);
+        m_AlreadyPlaced.Add(trackedImage.referenceImage.name);
 
-        if (m_AnchorManager == null)
-        {
-            LogAction($"\"{instance.name}\" pose sans ancrage");
-            return;
-        }
-
-        LogAction($"\"{instance.name}\" pose, ancrage en cours");
-
-        AnchorAsync(instance, imageName);
+        if (m_AnchorManager != null)
+            AnchorAsync(instance);
     }
 
-    async void AnchorAsync(GameObject instance, string imageName)
+    async void AnchorAsync(GameObject instance)
     {
         var pose = new Pose(instance.transform.position, instance.transform.rotation);
 
         var result = await m_AnchorManager.TryAddAnchorAsync(pose);
 
-        if (instance == null)
+        if (instance == null || !result.status.IsSuccess())
             return;
-
-        if (!result.status.IsSuccess())
-        {
-            LogAction($"\"{instance.name}\" pose, ancrage echoue");
-            return;
-        }
 
         instance.transform.SetParent(result.value.transform, true);
-
-        LogAction($"\"{instance.name}\" pose et ancre");
     }
 
     void Despawn(TrackableId trackableId)
@@ -238,32 +195,9 @@ public class ImageTargetSpawner : MonoBehaviour
 
             if (m_Persistence == PersistenceMode.FollowImage)
                 instance.SetActive(false);
-
-            LogAction($"\"{instance.name}\" retire (suivi perdu)");
         }
 
         m_Spawned.Remove(trackableId);
-
-        if (m_Spawned.Count == 0)
-            LogNoDetection();
-    }
-
-    void Log(string imageName, TrackingState state)
-    {
-        if (m_Logger != null)
-            m_Logger.LogDetection(imageName, state);
-    }
-
-    void LogAction(string action)
-    {
-        if (m_Logger != null)
-            m_Logger.LogAction(action);
-    }
-
-    void LogNoDetection()
-    {
-        if (m_Logger != null)
-            m_Logger.LogNoDetection();
     }
 
     GameObject FindSceneObject(string referenceImageName)
