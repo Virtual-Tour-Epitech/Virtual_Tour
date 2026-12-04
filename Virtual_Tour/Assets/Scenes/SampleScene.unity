@@ -1050,6 +1050,10 @@ MonoBehaviour:
   m_ArrowWidth: 0.25
   m_SampleDistance: 1
   m_Surface: {fileID: 63416614}
+  m_CenterInPassage: 1
+  m_SampleSpacing: 0.25
+  m_MaxSideDistance: 1.5
+  m_SmoothingPasses: 2
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
